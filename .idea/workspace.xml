@@ -1,29 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="c4c2acde-9d4f-4bf9-82c9-f509417ca462" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/docs/ai-history/02-ui-review-tests.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/ai-history/README.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/docs/screenshots/.gitkeep" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/data/extract-demo.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/lib/adaptation-limits.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/tests/adaptation.more.test.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/tests/engine.more.test.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/tests/extract.test.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/tests/rules.test.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/tests/scenarios.test.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/api/extract/route.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/api/extract/route.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/components/Breakdown.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/components/Breakdown.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/components/History.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/components/History.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/components/Method.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/components/Method.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/app/components/Translator.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/app/components/Translator.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/data/rules.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/data/rules.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/lib/engine.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/lib/engine.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/adaptation.test.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/tests/engine.test.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/vitest.config.ts" beforeDir="false" afterPath="$PROJECT_DIR$/vitest.config.mts" afterDir="false" />
+    <list default="true" id="8ca45c80-69ac-4481-a0a1-f0348bccea5e" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/tests/adaptation.test.ts" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/tests/engine.test.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/pnpm-workspace.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/pnpm-workspace.yaml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/vitest.config.mts" beforeDir="false" afterPath="$PROJECT_DIR$/vitest.config.mts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -38,15 +21,11 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
-  <component name="PhpDebugGeneral" listening_started="true" />
   <component name="ProjectColorInfo"><![CDATA[{
   "customColor": "",
   "associatedIndex": 7
 }]]></component>
-  <component name="ProjectId" id="3NCrqR4jabwUjapHg1vgWUMnG14" />
-  <component name="ProjectLevelVcsManager">
-    <ConfirmationsSetting value="2" id="Add" />
-  </component>
+  <component name="ProjectId" id="3ND1MhOWU5AmRdXhd9e11nUohti" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
@@ -61,18 +40,15 @@
     "git-widget-placeholder": "test",
     "js.debugger.nextJs.config.created.client": "true",
     "js.debugger.nextJs.config.created.server": "true",
-    "last_opened_file_path": "C:/Users/annap/Desktop/zoolingua/src/data",
     "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
     "nodejs_package_manager_path": "pnpm",
     "npm.Next.js: server-side.executor": "Run",
-    "npm.test.executor": "Run",
+    "npm.test:watch.executor": "Run",
     "ts.external.directory.path": "C:\\Users\\annap\\Desktop\\zoolingua\\node_modules\\typescript\\lib"
   }
 }]]></component>
-  <component name="RunManager" selected="npm.test">
+  <component name="RunManager" selected="npm.test:watch">
     <configuration name="Next.js: debug client-side" type="JavascriptDebugType" uri="http://localhost:3000/">
       <method v="2" />
     </configuration>
@@ -86,11 +62,11 @@
       <envs />
       <method v="2" />
     </configuration>
-    <configuration name="test" type="js.build_tools.npm" temporary="true" nameIsGenerated="true">
+    <configuration name="test:watch" type="js.build_tools.npm" temporary="true" nameIsGenerated="true">
       <package-json value="$PROJECT_DIR$/package.json" />
       <command value="run" />
       <scripts>
-        <script value="test" />
+        <script value="test:watch" />
       </scripts>
       <node-interpreter value="project" />
       <envs />
@@ -98,7 +74,7 @@
     </configuration>
     <recent_temporary>
       <list>
-        <item itemvalue="npm.test" />
+        <item itemvalue="npm.test:watch" />
       </list>
     </recent_temporary>
   </component>
@@ -112,12 +88,12 @@
   </component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
-      <changelist id="c4c2acde-9d4f-4bf9-82c9-f509417ca462" name="Changes" comment="" />
-      <created>1796762084191</created>
+      <changelist id="8ca45c80-69ac-4481-a0a1-f0348bccea5e" name="Changes" comment="" />
+      <created>1796766780279</created>
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
-      <updated>1796762084191</updated>
-      <workItem from="1796762086506" duration="369000" />
+      <updated>1796766780279</updated>
+      <workItem from="1796766784153" duration="297000" />
     </task>
     <servers />
   </component>
