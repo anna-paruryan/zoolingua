@@ -1,7 +1,9 @@
+
 "use client"
 
 import { useState } from "react"
-import { CONTEXTS, RULES, SIGNALS } from "@/data/rules"
+import { CONTEXTS, RULES, SIGNALS, signalLabel } from "@/data/rules"
+import { MIN_CONFIDENCE } from "@/lib/confidence"
 import type { AnalysisResponse, Origin, Species } from "@/types"
 import { IconAlert, IconArrow, IconInfo, IconSpark } from "./icons"
 import Breakdown, { type Submitted } from "./Breakdown"
@@ -73,13 +75,15 @@ export default function Translator({ species }: { species: Species }) {
             const fresh = keys.filter((k) => !selected.includes(k))
             setFromText((f) => [...new Set([...f, ...fresh])])
             setSelected((s) => [...new Set([...s, ...keys])])
+            // Демо-режим (GROQ_DEMO=1 без ключа): честно говорим, что это совпадение по фразам, а не модель
+            const mode = d.demo ? "Demo mode, keyword matching without Groq. " : ""
             setNotice(
                 keys.length
                     ? {
-                          tone: "info",
-                          text: `Found ${keys.length} signal${keys.length > 1 ? "s" : ""} in your text (marked ✦). Check them, untick anything wrong, then translate.`,
-                      }
-                    : { tone: "info", text: "None of the listed signals is described in the text. Pick them below instead." }
+                        tone: "info",
+                        text: `${mode}Found ${keys.length} signal${keys.length > 1 ? "s" : ""} in your text (marked ✦). Check them, untick anything wrong, then translate.`,
+                    }
+                    : { tone: "info", text: `${mode}None of the listed signals is described in the text. Pick them below instead.` }
             )
         } catch {
             setNotice({ tone: "error", text: "Network error while matching the text. Pick signals manually." })
@@ -116,7 +120,8 @@ export default function Translator({ species }: { species: Species }) {
                 setFailed(data?.error ?? `The server answered ${res.status}. Try again.`)
                 return
             }
-            setResult(data)
+            // Движок кладёт в hints ключи недостающих сигналов: показываем их названия
+            setResult({ ...data, hints: (data.hints ?? []).map((h: string) => signalLabel(species, h)) })
             setSubmitted({ signals: selected, origins, context: context || null })
         } catch {
             setFailed("No connection to the server. Check your network and try again.")
@@ -272,7 +277,14 @@ export default function Translator({ species }: { species: Species }) {
                 </Panel>
 
                 {/* ---------- КРАТКИЙ РЕЗУЛЬТАТ ---------- */}
-                <Readout phase={phase} result={result} error={failed} ruleCount={ruleCount} />
+                <Readout
+                    phase={phase}
+                    result={result}
+                    error={failed}
+                    ruleCount={ruleCount}
+                    species={species}
+                    signals={submitted?.signals ?? []}
+                />
             </div>
 
             {result && submitted && <Breakdown species={species} result={result} submitted={submitted} />}
@@ -300,15 +312,19 @@ function StepLabel({ n, title }: { n: string; title: string }) {
 /* ---------------- Правая панель: короткий итог ---------------- */
 
 function Readout({
-    phase,
-    result,
-    error,
-    ruleCount,
-}: {
+                     phase,
+                     result,
+                     error,
+                     ruleCount,
+                     species,
+                     signals,
+                 }: {
     phase: Phase
     result: AnalysisResponse | null
     error: string | null
     ruleCount: number
+    species: Species
+    signals: string[]
 }) {
     const status = result ? STATUS[result.status] : null
     const hasReading = !!result && result.candidates.length > 0 && result.status !== "INSUFFICIENT" && result.status !== "NO_DATA_FOR_SPECIES"
@@ -373,7 +389,7 @@ function Readout({
                         </p>
                     </div>
                 ) : !hasReading ? (
-                    <Insufficient result={result} />
+                    <Insufficient result={result} species={species} signals={signals} />
                 ) : (
                     <div>
                         {result.status === "AMBIGUOUS" && (
@@ -424,8 +440,20 @@ function Readout({
     )
 }
 
-function Insufficient({ result }: { result: AnalysisResponse }) {
+function Insufficient({ result, species, signals }: { result: AnalysisResponse; species: Species; signals: string[] }) {
     const noData = result.status === "NO_DATA_FOR_SPECIES"
+    // Сигналы, которые ни одно правило этого вида не использует как довод «за»:
+    // они могут только ослаблять трактовки, поэтому сами по себе ответа не дают.
+    const rules = RULES.filter((r) => r.species === species)
+    const notSupporting = noData
+        ? []
+        : signals
+            .filter((k) => !rules.some((r) => r.signals.some((s) => s.key === k && s.role !== "CONTRADICTING")))
+            .map((k) => ({
+                key: k,
+                against: rules.filter((r) => r.signals.some((s) => s.key === k && s.role === "CONTRADICTING")).map((r) => r.label),
+            }))
+    const adapted = result.candidates.some((c) => c.trace.adaptationDelta !== 0)
     return (
         <div>
             <div className="rounded-lg border border-dashed border-line-strong p-4">
@@ -438,18 +466,45 @@ function Insufficient({ result }: { result: AnalysisResponse }) {
                         : "None of the published patterns is supported strongly enough by these signals. Rather than guess, the engine stops here."}
                 </p>
             </div>
-            {result.hints.length > 0 && <Hints hints={result.hints} />}
-            {result.candidates.length > 0 && (
+            {notSupporting.length > 0 && (
                 <div className="mt-5">
-                    <Eyebrow>Closest patterns (below threshold)</Eyebrow>
+                    <Eyebrow>Why there is no reading</Eyebrow>
                     <ul className="mt-2 flex flex-col gap-2">
-                        {result.candidates.map((c) => (
-                            <li key={c.ruleId} className="flex items-center justify-between text-sm text-muted">
-                                {c.label}
-                                <span className="font-mono text-xs">{pct(c.confidence)}</span>
+                        {notSupporting.map(({ key, against }) => (
+                            <li key={key} className="flex gap-2 text-[13px] leading-relaxed text-muted">
+                                <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-warning" />
+                                <span>
+                                    <span className="text-fg">{signalLabel(species, key)}</span>
+                                    {against.length > 0
+                                        ? ` only argues against ${against.map((l) => `“${l}”`).join(", ")}. It supports no reading on its own.`
+                                        : " is not used by any rule yet."}
+                                </span>
                             </li>
                         ))}
                     </ul>
+                </div>
+            )}
+            {result.hints.length > 0 && <Hints hints={result.hints} />}
+            {result.candidates.length > 0 && (
+                <div className="mt-5">
+                    <Eyebrow>Closest patterns (below {pct(MIN_CONFIDENCE)} from evidence)</Eyebrow>
+                    <ul className="mt-2 flex flex-col gap-2">
+                        {result.candidates.map((c) => (
+                            <li key={c.ruleId} className="flex items-center justify-between gap-3 text-sm text-muted">
+                                {c.label}
+                                <span className="shrink-0 font-mono text-xs">
+                                    {pct(c.confidence)}
+                                    {c.trace.adaptationDelta !== 0 && ` · evidence ${pct(c.trace.base)}`}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                    {adapted && (
+                        <p className="mt-3 text-xs leading-relaxed text-dim">
+                            Your feedback shifts scores, but a reading needs at least {pct(MIN_CONFIDENCE)} from the
+                            evidence alone.
+                        </p>
+                    )}
                 </div>
             )}
         </div>
@@ -459,7 +514,7 @@ function Insufficient({ result }: { result: AnalysisResponse }) {
 function Hints({ hints }: { hints: string[] }) {
     return (
         <div className="mt-5">
-            <Eyebrow>To sharpen the reading</Eyebrow>
+            <Eyebrow>Also check for</Eyebrow>
             <ul className="mt-2 flex flex-col gap-1.5">
                 {hints.map((h) => (
                     <li key={h} className="flex gap-2 text-[13px] leading-relaxed text-muted">

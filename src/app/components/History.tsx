@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { SIGNALS } from "@/data/rules"
 import type { AdaptationView, Species } from "@/types"
+import { ADAPTATION_LIMITS as L } from "@/lib/adaptation-limits"
 import { IconAlert, IconReset } from "./icons"
 import { Bar, Eyebrow, Panel, PanelHead, SPECIES_META, STATUS, Tag, pct, signed } from "./ui"
 
@@ -161,6 +162,9 @@ export default function History() {
                             <p className="text-sm leading-relaxed text-muted">
                                 Your feedback shifts how strongly a reading is weighted for you. Base weights and sources
                                 stay as published.
+                            </p>
+                            <p className="mt-2 font-mono text-[11px] leading-relaxed text-dim">
+                                Limit ±{L.noSource.cap.toFixed(2)} without a source · ±{L.withSource.cap.toFixed(2)} with one
                             </p>
 
                             {confirming && (

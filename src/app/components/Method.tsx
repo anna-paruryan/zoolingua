@@ -3,35 +3,43 @@
 import { useState } from "react"
 import { RULES, RULESET_VERSION, SPECIES } from "@/data/rules"
 import type { SourceDTO, Species } from "@/types"
+import { ADAPTATION_LIMITS as L } from "@/lib/adaptation-limits"
+import { AMBIGUITY_MARGIN, CEILING, EXTRAPOLATED_CEILING, MAX_PENALTY, MIN_CONFIDENCE, MISSING_REQUIRED_FACTOR } from "@/lib/confidence"
 import { IconExternal } from "./icons"
-import { Eyebrow, LEVEL, Panel, PanelHead, SPECIES_META, Tag } from "./ui"
+import { Eyebrow, LEVEL, Panel, PanelHead, SPECIES_META, Tag, pct } from "./ui"
 
-// ВАЖНО: тексты шагов написаны по полям trace (lib/engine). Сверь формулировки с lib/confidence.ts,
-// если там другой порядок или смысл множителей — поправь здесь.
+// Тексты и числа соответствуют lib/engine.ts и lib/confidence.ts: константы импортируются, а не переписываются
+const f2 = (n: number) => n.toFixed(2)
 const STEPS = [
     {
         k: "Evidence ceiling",
-        t: "Every reading has a maximum it can ever reach, tied to the evidence behind it. A reading backed by weak or extrapolated studies cannot show high confidence, however many signals match.",
+        f: "ceiling",
+        t: `The highest ceiling among the rule's sources, set by evidence level: strong ${pct(CEILING.STRONG)}, moderate ${pct(CEILING.MODERATE)}, weak ${pct(CEILING.WEAK)}. If a study is applied beyond what it tested (extrapolated), the ceiling drops to ${pct(EXTRAPOLATED_CEILING.STRONG)} / ${pct(EXTRAPOLATED_CEILING.MODERATE)} / ${pct(EXTRAPOLATED_CEILING.WEAK)}.`,
     },
     {
         k: "Signal coverage",
-        t: "How much of the reading's weighted signal pattern you actually observed. Signals that are more telling for that reading weigh more.",
-    },
-    {
-        k: "Required signals",
-        t: "Some readings depend on a key signal. If it is missing, the required factor cuts the score sharply.",
+        f: "× coverage",
+        t: "Weights of the rule's required and supporting signals you observed, divided by the weights of all of them. A rule with none of its signals observed is not shown at all.",
     },
     {
         k: "Contradictions",
-        t: "Signals that argue against a reading subtract a penalty instead of being ignored.",
+        f: "× (1 − penalty)",
+        t: `The weights of contradicting signals you observed add up to a penalty, at most ${f2(MAX_PENALTY)}.`,
     },
     {
         k: "Context",
-        t: "The situation you picked can raise or lower a reading through a multiplier taken from the rule data.",
+        f: "× context",
+        t: "The multiplier the rule gives for the situation you picked. If the rule says nothing about it, the multiplier is 1.",
+    },
+    {
+        k: "Required signals",
+        f: "× required",
+        t: `If any required signal is missing, the score is multiplied by ${f2(MISSING_REQUIRED_FACTOR)}.`,
     },
     {
         k: "Your adaptation",
-        t: "Feedback on your profile adds a small, capped delta on top. It never edits base weights or sources, and it can be reset.",
+        f: "+ adaptation",
+        t: `Feedback on your profile adds a delta: ±${L.noSource.step} a step up to ±${L.noSource.cap} without a source, ±${L.withSource.step} up to ±${L.withSource.cap} with one. The result is then clipped to between 0 and the ceiling.`,
     },
 ]
 
@@ -55,20 +63,31 @@ export default function Method() {
                 reading, for each animal.
             </p>
 
+            {/* Формула целиком */}
+            <div className="mt-10 overflow-x-auto rounded-xl border border-accent/30 bg-accent/[0.04] px-5 py-4 font-mono text-[13px] leading-relaxed text-fg">
+                confidence = clip(ceiling × coverage × (1 − penalty) × context × required + adaptation, 0, ceiling)
+            </div>
+
             {/* Шаги расчёта */}
-            <div className="mt-10 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-4 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
                 {STEPS.map((s, i) => (
                     <div key={s.k} className="bg-panel p-5">
-                        <p className="font-mono text-[11px] tracking-[0.18em] text-accent">0{i + 1}</p>
+                        <div className="flex items-center justify-between font-mono text-[11px] tracking-[0.14em]">
+                            <span className="text-accent">0{i + 1}</span>
+                            <span className="text-dim">{s.f}</span>
+                        </div>
                         <p className="mt-3 font-display text-lg font-semibold">{s.k}</p>
                         <p className="mt-1.5 text-sm leading-relaxed text-muted">{s.t}</p>
                     </div>
                 ))}
             </div>
             <p className="mt-4 max-w-3xl text-sm leading-relaxed text-muted">
-                If no reading clears the minimum, you get <span className="text-fg">Not enough data</span> instead of a
-                guess. If the top readings are close, the result is marked <span className="text-warning">Ambiguous</span>.
-                Each result card shows every one of these numbers for that analysis.
+                If the best reading is below {pct(MIN_CONFIDENCE)}, you get <span className="text-fg">Not enough data</span>{" "}
+                instead of a guess, with the missing required signals as hints. If the top two are less than{" "}
+                {Math.round(AMBIGUITY_MARGIN * 100)} points apart, the result is marked{" "}
+                <span className="text-warning">Ambiguous</span>. An animal with no rules backed by sources gets{" "}
+                <span className="text-fg">No data for species</span>. Each result card shows every one of these numbers
+                for that analysis.
             </p>
 
             {/* Принципы */}
