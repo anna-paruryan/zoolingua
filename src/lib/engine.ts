@@ -20,7 +20,9 @@ export function analyze(
     rules: RuleDTO[],
     adaptation: Record<string, number> = {}
 ): Analysis {
-    const usable = rules.filter((r) => r.sources.length > 0)
+    // Каждый вид использует только свои правила: ключ сигнала может совпадать у разных видов
+    // (orbital_tightening есть у кошки и у лошади). Без источников правило тоже не используется.
+    const usable = rules.filter((r) => r.species === input.species && r.sources.length > 0)
     if (usable.length === 0) return { status: "NO_DATA_FOR_SPECIES", candidates: [], hints: [] }
 
     const selected = new Set(input.signals)
@@ -61,7 +63,10 @@ export function analyze(
         .sort((a, b) => b.confidence - a.confidence)
 
     const [top, second] = candidates
-    if (!top || top.confidence < MIN_CONFIDENCE) {
+    // Отзывы не превращают «недостаточно данных» в ответ: хотя бы одна трактовка
+    // должна набрать порог на одних доказательствах, без поправки профиля.
+    const enoughEvidence = candidates.some((c) => c.trace.base >= MIN_CONFIDENCE)
+    if (!top || top.confidence < MIN_CONFIDENCE || !enoughEvidence) {
         const hints = [...new Set(candidates.flatMap((c) => c.trace.missingRequired))]
         return { status: "INSUFFICIENT", candidates, hints }
     }

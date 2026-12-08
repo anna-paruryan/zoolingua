@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { CONTEXTS, SIGNALS } from "@/data/rules"
+import { ADAPTATION_LIMITS as L } from "@/lib/adaptation-limits"
 import type { AnalysisResponse, Candidate, Origin, Species } from "@/types"
 import { IconAlert, IconCheck, IconExternal, IconMinus, IconSpark, IconX } from "./icons"
 import { Eyebrow, LEVEL, Panel, PanelHead, SPECIES_META, Tag, URGENCY, UrgencyTag, pct, signed } from "./ui"
@@ -86,11 +87,11 @@ function useLabel(species: Species) {
 /* ---------------- Карточка трактовки ---------------- */
 
 function CandidateCard({
-    c,
-    rank,
-    labelOf,
-    analysisId,
-}: {
+                           c,
+                           rank,
+                           labelOf,
+                           analysisId,
+                       }: {
     c: Candidate
     rank: number
     labelOf: (k: string) => string
@@ -155,7 +156,7 @@ function CandidateCard({
                             <Factor k="Evidence ceiling" v={pct(t.ceiling)} hint="Max this rule can reach, set by its evidence" />
                             <Factor k="Signal coverage" v={pct(t.coverage)} hint="Share of the rule's weighted signals you observed" />
                             <Factor k="Required factor" v={`×${t.requiredFactor.toFixed(2)}`} hint="Drops when a required signal is missing" />
-                            <Factor k="Contradiction" v={t.penalty ? `−${t.penalty.toFixed(2)}` : "0"} hint="Penalty from contradicting signals" />
+                            <Factor k="Contradiction" v={`×${(1 - t.penalty).toFixed(2)}`} hint="1 − penalty from contradicting signals" />
                             <Factor
                                 k="Context"
                                 v={t.context ? `×${t.context.multiplier.toFixed(2)}` : "—"}
@@ -170,6 +171,14 @@ function CandidateCard({
                             />
                             <Factor k="Final" v={pct(c.confidence)} hint="Shown confidence" strong />
                         </dl>
+                        <p className="mt-2 font-mono text-[11px] leading-relaxed text-dim">
+                            {t.ceiling.toFixed(2)} × {t.coverage.toFixed(2)} × {(1 - t.penalty).toFixed(2)} ×{" "}
+                            {(t.context?.multiplier ?? 1).toFixed(2)} × {t.requiredFactor.toFixed(2)} = {t.base.toFixed(2)}
+                            {t.adaptationDelta !== 0 && ` ${t.adaptationDelta > 0 ? "+" : "−"} ${Math.abs(t.adaptationDelta).toFixed(2)}`}
+                            {" → "}
+                            {c.confidence.toFixed(2)}
+                            {t.base + t.adaptationDelta > t.ceiling + 1e-9 && " (capped at the ceiling)"}
+                        </p>
                     </div>
                 </div>
 
@@ -299,9 +308,9 @@ function Feedback({ analysisId, ruleId }: { analysisId: string; ruleId: string }
                 </dl>
                 <p className="mt-3 text-xs leading-relaxed text-muted">
                     {res.applied === 0
-                        ? `No change applied: this reading has reached its adjustment limit for your profile.${
-                              res.withSource ? "" : " A source link raises the limit."
-                          }`
+                        ? `No change: this reading is already at its limit of ±${(res.hasSourceBacked ? L.withSource.cap : L.noSource.cap).toFixed(2)} for your profile.${
+                            res.hasSourceBacked ? "" : ` A source link raises the limit to ±${L.withSource.cap.toFixed(2)}.`
+                        }`
                         : "Applies from your next analysis. The base weight and the published sources stay as they are, and this change is logged in History, where you can reset it."}
                 </p>
             </div>
@@ -351,9 +360,12 @@ function Feedback({ analysisId, ruleId }: { analysisId: string; ruleId: string }
                     />
                     <p className="flex gap-2 text-xs leading-relaxed text-dim">
                         <IconSpark className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" />
-                        One opinion moves this reading only for your profile, by a small capped step. A source link allows
-                        a bigger step and a higher cap; it is stored for review, not checked automatically. It never turns
-                        a reading into a fact.
+                        <span>
+                            Without a source: step ±{L.noSource.step.toFixed(2)}, limit ±{L.noSource.cap.toFixed(2)}. With a
+                            source link: step ±{L.withSource.step.toFixed(2)}, limit ±{L.withSource.cap.toFixed(2)}. Only your
+                            profile changes, the score never goes above the evidence ceiling, and the link is stored for
+                            review, not checked automatically. Feedback can&apos;t turn a reading into a fact.
+                        </span>
                     </p>
                     {error && (
                         <p className="flex gap-2 text-sm text-stop">
