@@ -1,26 +1,79 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* Шрифты подключаются в layout.tsx через next/font, здесь только связываем переменные */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Палитра: тёмный navy + бирюзовый акцент, как в референсе */
+@theme {
+  --color-ink: #060a13;          /* фон страницы */
+  --color-panel: #0b1220;        /* карточки */
+  --color-raised: #111b2e;       /* поднятые элементы внутри карточек */
+  --color-line: #1a2540;         /* границы */
+  --color-line-strong: #2a3858;
+  --color-fg: #e6ecf6;           /* основной текст */
+  --color-muted: #8f9cb5;        /* второстепенный текст */
+  --color-dim: #5d6a88;          /* подписи */
+
+  --color-accent: #22d3ee;       /* бирюзовый */
+  --color-accent-deep: #0e7490;
+
+  /* Срочность трактовки (Urgency) */
+  --color-calm: #34d399;
+  --color-watch: #22d3ee;
+  --color-warning: #f5a524;
+  --color-stop: #f43f5e;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-ink font-sans text-fg antialiased;
+  }
+
+  ::selection {
+    background: rgb(34 211 238 / 0.3);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Тонкая сетка за hero-блоком */
+.bg-grid {
+  background-image: linear-gradient(to right, rgb(255 255 255 / 0.035) 1px, transparent 1px),
+  linear-gradient(to bottom, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 70% 60% at 30% 0%, black 30%, transparent 75%);
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.animate-grow {
+  transform-origin: left;
+  animation: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-grow {
+    animation: none;
+  }
 }

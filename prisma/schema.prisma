@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum FeedbackVerdict {
+  AGREE
+  DISAGREE
+}
+
+enum AdjustmentReason {
+  FEEDBACK_AGREE
+  FEEDBACK_DISAGREE
+  RESET
+}
+
+// Анонимный профиль: uuid лежит в httpOnly-cookie, авторизации нет.
+model Profile {
+  id             String          @id @default(uuid())
+  createdAt      DateTime        @default(now())
+  analysisLogs   AnalysisLog[]
+  feedbacks      Feedback[]
+  adaptations    Adaptation[]
+  adjustmentLogs AdjustmentLog[]
+
+  @@map("profiles")
+}
+
+// Каждый анализ сохраняется целиком, чтобы результат можно было объяснить позже,
+// даже если правила в data/ потом изменятся.
+model AnalysisLog {
+  id                 String     @id @default(cuid())
+  profileId          String
+  species            String
+  input              Json // сигналы, контекст, происхождение сигналов (MANUAL / LLM_CONFIRMED)
+  output             Json // статус, кандидаты, трассировка, источники
+  adaptationSnapshot Json // дельты профиля на момент анализа
+  rulesetVersion     String
+  algorithmVersion   String
+  llmUsed            Boolean    @default(false)
+  createdAt          DateTime   @default(now())
+  profile            Profile    @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  feedbacks          Feedback[]
+
+  @@index([profileId, createdAt])
+  @@map("analysis_logs")
+}
+
+// Отзыв пользователя о конкретной трактовке (ruleId — id правила из data/, без внешнего ключа).
+model Feedback {
+  id            String          @id @default(cuid())
+  profileId     String
+  analysisLogId String
+  ruleId        String
+  verdict       FeedbackVerdict
+  comment       String?
+  evidenceUrl   String? // ссылка-обоснование: от неё зависит размер шага и лимит
+  appliedDelta  Float // реально применённый сдвиг после ограничений
+  createdAt     DateTime        @default(now())
+  profile       Profile         @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  analysisLog   AnalysisLog     @relation(fields: [analysisLogId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, createdAt])
+  @@index([analysisLogId])
+  @@map("feedbacks")
+}
+
+// Текущая дельта по правилу для профиля. Базовые веса и источники не меняются.
+model Adaptation {
+  profileId       String
+  ruleId          String
+  delta           Float
+  hasSourceBacked Boolean  @default(false) // был ли хоть один отзыв с источником (расширяет лимит)
+  updatedAt       DateTime @updatedAt
+  profile         Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, ruleId])
+  @@map("adaptations")
+}
+
+// Журнал всех изменений адаптации, включая сброс.
+model AdjustmentLog {
+  id         String           @id @default(cuid())
+  profileId  String
+  ruleId     String? // null, если это полный сброс
+  oldDelta   Float
+  newDelta   Float
+  reason     AdjustmentReason
+  feedbackId String?
+  createdAt  DateTime         @default(now())
+  profile    Profile          @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, createdAt])
+  @@map("adjustment_logs")
+}
