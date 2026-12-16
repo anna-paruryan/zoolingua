@@ -346,7 +346,7 @@ pnpm vitest run tests/scenarios.test.ts    # один файл, например
 
 **Главный экран.** Выбор животного (у каждого вида свои сигналы и правила), описание и сигналы, панель результата.
 
-![Главный экран](docs/screenshots/home-1.png)
+![Главный экран](https://raw.githubusercontent.com/anna-paruryan/zoolingua/main/docs/screenshots/home-1.png)
 
 **Разбор текста.** Описание «My cat walked up to me calmly with her tail straight up» превращено в два сигнала (✦). После подтверждения — «Friendly approach», 70%: источник экстраполирован, поэтому потолок ниже 90%.
 
